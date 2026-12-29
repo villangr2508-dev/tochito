@@ -144,11 +144,12 @@ const TEAMS=[
  {n:'Cuervos',s:'CUE',c:'#6857e8',t:'#d8d2ff',h:'#1a1638',k:'#fff',z:'#352a8a',u:'hoop',b:'#ff9a3c',l:`<path d="M6 42 8 24l5-2-3-3 9-9 12-1 7 6 9 1-8 4-8 1 9 5-11 2-3 4-2 10Z" fill="#120e28"/><path d="M38 15 47 16l-8 4-8 1Zm-7 7 9 4-11 2Z" fill="#e9e4ff"/><path d="m25 14 9 3-6 2Z" fill="#ff5a3c"/><path d="m10 39 5-10 1 5 5-10 0 8 4-6-3 14Z" fill="#6857e8"/>`},
  // equipo principal: usa su escudo original como imagen; a = color de acento
  {n:'Gunners',s:'GUN',c:'#1d2c4a',a:'#ff7a1a',t:'#ff7a1a',h:'#0d1422',k:'#fff',z:'#141d30',u:'yoke',b:'#e8eef6',img:GUNNERS,
-  // plantel: [nombre, número]. Los cinco juegan en ataque y en defensa
-  ro:{qb:['Guillermo',7],wrDer:['Axel',13],wrIzq:['Ramon',23],centro:['Rogelio',9],rb:['Victor',8]},
-  // jugadoras del mixto: [nombre, número, peinado]. Peinados: 1 cola, 3 chongo, 6 trenzas, 7 rizos, 8 suelto
-  mix:{wrDer:['Paola',15,1]}}];
-const DEFMIX={6:'wrDer',8:'centro'}; // lugares de las jugadoras en defensa
+  // plantel: [número, mujer, peinado]. Hombres: 0 corto, 2 afro, 4 al ras, 5 barba. Mujeres: 1 cola, 3 chongo, 6 trenzas, 7 rizos, 8 suelto
+  pl:{Guillermo:[7,0,0],Axel:[13,0,4],Ramon:[23,0,5],Rogelio:[9,0,2],Victor:[8,0,0],Paola:[15,1,1],Tere:[27,1,6],Lily:[5,1,8],Romina:[23,1,7]},
+  // alineaciones por categoría. Con dos nombres en un lugar, se alternan en cada oportunidad.
+  // Ramon y Romina usan el 23: no deben coincidir en la cancha
+  al:{0:{qb:'Guillermo',izq:'Ramon',centro:'Rogelio',rb:'Victor',der:'Axel',df:['Axel','Rogelio','Victor','Ramon','Guillermo']},
+      2:{qb:'Guillermo',izq:'Lily',centro:'Tere',rb:'Victor',der:['Romina','Paola'],df:['Axel','Paola','Rogelio','Tere','Ramon']}}}];
 const DEFROL=['wrDer','centro','rb','wrIzq','qb'];
 const NT=TEAMS.length,MAIN=NT-1,ORDER=[MAIN,...TEAMS.keys()].slice(0,NT); // el principal va primero en el menú
 const crest=i=>{const t=TEAMS[i];if(t.img)return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 50" width="240" height="250" aria-hidden="true"><image href="${t.img}" x="2.200" y="0" width="43.600" height="50"/></svg>`;return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 50" width="240" height="250" aria-hidden="true"><path d="M24 0 47 6l-3 26-20 18L4 32 1 6Z" fill="${t.t}"/><path d="M24 3.500 43.500 8.700 41 30.500 24 46 7 30.500 4.500 8.700Z" fill="${t.z}"/>${t.l}</svg>`};
@@ -215,11 +216,11 @@ function lineup(){
   const zones=v==='zone'?[[5,6],[20,6],[8,15],[17,15]]:null;
   if(v==='blitz'){[0,2,3].forEach(i=>add({...D,x:wr[i].x,y:los+5,man:wr[i],lx:wr[i].x,ly:wr[i].y}));add({...D,x:8,y:los+7,rush:1});add({...D,x:17,y:los+7,rush:1})}
   else{wr.forEach((r,i)=>zones?add({...D,x:zones[i][0],y:cl(los+zones[i][1],0,68),z:[zones[i][0],Math.min(los+zones[i][1],67)]}):add({...D,x:r.x,y:Math.min(los+(i===1?8:5),67),man:r,lx:r.x,ly:r.y}));add({...D,x:12.5+3*flip,y:Math.min(los+7,68),rush:1})}
-  P.forEach((q,n)=>{const T=TEAMS[M.t[q.t]];if(!T.ro)return;
-    // en mixto, la receptora va siempre a la derecha y el receptor a la izquierda
-    if(M.cat===2&&q.off&&(q.i===0||q.i===3)){const f=q.x>12.5?1:0;if(f!==q.g){q.g=f;q.hs=f?1:0}}
-    if(q.g&&M.cat!==2)return;
-    const k=!q.off?(q.g?DEFMIX[n]:DEFROL[n-5]):q.role==='qb'?'qb':q.i===1?'centro':q.i===2?'rb':q.x>12.5?'wrDer':'wrIzq';const e=(q.g?T.mix:T.ro)[k];if(e){[q.nm,q.num]=e;if(e[2]!==undefined)q.hs=e[2]}});
+  P.forEach((q,n)=>{const T=TEAMS[M.t[q.t]],al=T.al?.[M.cat];if(!al)return;
+    // el lado manda aunque la jugada se voltee
+    let e=!q.off?al.df[n-5]:al[q.role==='qb'?'qb':q.i===1?'centro':q.i===2?'rb':q.x>12.5?'der':'izq'];
+    if(Array.isArray(e))e=e[(M.used[q.t]+M.down+(M.conv?1:0))%e.length];
+    q.nm=e;[q.num,q.g,q.hs]=T.pl[e]});
   ball={x:12.5,y:los,z:.4,h:null};car=null;sub='';clock=0;airR=null;cdA=[0,0];cdB=[0,0];
   ctl=hD()?P.find(q=>!q.off&&!q.rush&&(q.man?.i===1||q.z?.[0]===8))||P[5]:null;
   flipView=uDef();aim();
