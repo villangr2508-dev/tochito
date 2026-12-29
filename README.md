@@ -6,7 +6,10 @@ Juego de flag fútbol para celular que se abre en el navegador, sin instalar nad
 
 - **Lanza:** toca a un receptor. El anillo amarillo indica que está libre.
 - **Corre:** arrastra el dedo. Usa Giro para esquivar y Acelerar para un impulso corto.
-- **Defiende:** arrastra a tu jugador marcado y usa Bandera para jalar.
+- **Cambia jugadores:** antes de la jugada, toca a quien tenga flechas junto a su nombre.
+- **Defiende:** elige entre 10 coberturas, arrastra a tu jugador marcado y usa Bandera para jalar.
+- **Bloquea:** toca Bloquear justo cuando llegue el balón. Si te adelantas, puedes golpear al rival: 10 yardas y primera oportunidad.
+- **Intercepta:** la jugada sigue viva y puedes regresarla hasta anotar.
 - **Mixto:** la anotación de una jugadora vale 7 en lugar de 6.
 
 ## Publicarlo con GitHub Pages
