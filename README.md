@@ -1,6 +1,6 @@
 # Tochito 5 contra 5
 
-Juego de flag fútbol para celular que se abre en el navegador, sin instalar nada. Todo el juego está en `index.html`.
+Juego de flag fútbol para celular que se abre en el navegador, sin instalar nada. Se juega contra la computadora o en línea contra un amigo.
 
 ## Cómo jugar
 
@@ -15,6 +15,16 @@ Juego de flag fútbol para celular que se abre en el navegador, sin instalar nad
 2. En **Source**, elige **Deploy from a branch**.
 3. Elige la rama `main`, la carpeta `/ (root)` y guarda.
 
-## Limitaciones
+## Jugar en línea
 
-Esta versión se juega contra la computadora. No incluye el modo en línea.
+1. Toca **Jugar en línea con un amigo** y luego **Crear partida**.
+2. Mándale a tu amigo el código o la invitación.
+3. Tu amigo escribe el código y toca **Entrar**.
+
+Los dos teléfonos se conectan directo entre sí (WebRTC). El servicio público gratuito de PeerJS solo los presenta. Algunas redes, sobre todo de empresas o escuelas, pueden bloquear la conexión. Si quien creó la partida cierra la página, el partido se pierde.
+
+## Archivos
+
+- `index.html`: el juego.
+- `net.js`: la conexión entre los dos jugadores.
+- `peerjs.min.js`: PeerJS 1.5.4, con licencia MIT (http://peerjs.com).

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Tochito 5 contra 5</title>
-<meta name="description" content="Juego de flag fútbol 5 contra 5 para celular: elige la jugada, lanza, corre y jala banderas.">
+<meta name="description" content="Juego de flag fútbol 5 contra 5 para celular, contra la computadora o en línea contra un amigo.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -47,7 +47,7 @@ button:disabled{opacity:.45}
     <div class="seg" id="diff" role="group" aria-label="Rival"><span>Rival</span></div>
     <div class="seg" id="series" role="group" aria-label="Series por equipo"><span>Series</span></div>
     <button class="go" id="play">Jugar</button>
-    <button id="online" hidden>Jugar en línea con un amigo</button>
+    <button id="online">Jugar en línea con un amigo</button>
     <div class="row"><button id="how">Cómo se juega</button><button id="snd" aria-pressed="true">Sonido: sí</button></div>
   </div>
 </section>
@@ -107,6 +107,7 @@ button:disabled{opacity:.45}
 <li><b>Mueve al quarterback:</b> arrastra el dedo en la parte baja. No puede cruzar la línea y tiene 7 segundos para lanzar.</li>
 <li><b>Corre:</b> tras la atrapada, arrastra hacia donde quieras ir. El botón Giro esquiva un jalón de bandera. Acelerar da un impulso de un segundo y luego se recarga; puedes seguir arrastrando desde ahí.</li>
 <li><b>Defiende:</b> arrastra a tu jugador marcado o toca a otro para cambiar. El botón Bandera hace un jalón con impulso.</li>
+<li><b>En línea:</b> los dos eligen jugada en secreto y la jugada arranca cuando ambos están listos, o a los 25 segundos.</li>
 </ul>
 <p>Cada serie empieza en tu yarda 5. Tienes 4 oportunidades para pasar la mitad y otras 4 para anotar. A 5 yardas de la mitad o de la anotación solo se permite pasar. La anotación vale 6, y en mixto vale 7 si anota una jugadora (las marcadas con +1); el extra, 1 desde la yarda 5 o 2 desde la 10.</p>
 <button class="go" id="helpx">Entendido</button></div></div>
@@ -119,12 +120,14 @@ button:disabled{opacity:.45}
 </style>
 <div class="veil" id="net" hidden><div class="box"><h2>Partido en línea</h2>
 <div id="nmenu" style="display:grid;gap:12px"><button class="go" id="create">Crear partida</button><div id="opens"></div><label for="codein">¿Te dieron un código?</label><div id="join"><input id="codein" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off"><button id="joinb">Entrar</button></div></div>
-<div id="nwait" hidden style="display:grid;gap:12px"><p style="text-align:center">Tu código</p><div id="code"></div><p>Tu amigo debe abrir esta misma página, tocar "Jugar en línea" y entrar a esta partida. No cierres la pantalla.</p></div>
+<div id="nwait" hidden style="display:grid;gap:12px"><p style="text-align:center">Tu código</p><div id="code"></div><p>Tu amigo debe abrir esta misma página, tocar "Jugar en línea" y escribir este código. También puedes mandarle el enlace. No cierres la pantalla.</p><button id="invite">Enviar invitación</button></div>
 <p id="netmsg" role="status"></p><button id="netx">Volver</button></div></div>
 <div class="veil" id="wait" hidden><div class="box"><h2>Partido detenido</h2><p id="waitmsg"></p><button id="waitx">Salir al menú</button></div></div>
 <div class="veil" id="paused" hidden><div class="box"><h2>Pausa</h2><button class="go" id="resume">Seguir</button><button id="help2">Cómo se juega</button><button id="quit">Salir al menú</button></div></div>
 <div class="veil" id="over" hidden><div class="box"><h2 id="ot"></h2><div id="final"></div><div id="stats"></div><button class="go" id="again">Revancha</button><button id="tomenu">Cambiar equipo o rival</button></div></div>
 </main>
+<script src="peerjs.min.js"></script>
+<script src="net.js"></script>
 
 <script>
 {
@@ -697,14 +700,14 @@ let lobby=null,lobbyState='wait',lastSent='',lastAt=0;
 const guest=()=>net?.role==='g',N=(v,a,b,d=0)=>{v=+v;return Number.isFinite(v)?cl(v,a,b):d},I=(v,a,b)=>Math.round(N(v,a,b,a)),r2=v=>Math.round(v*100)/100;
 const msg=t=>{$('netmsg').textContent=t};
 function connect(){
-  const c=window.claude;if(!c?.use){lobbyState='off';return}
+  const c=window.TochitoNet;if(!c?.use){lobbyState='off';return}
   c.use('room').then(x=>{if(!x){lobbyState='off';netUI();return}lobby=x;lobbyState='ok';x.onPeers(netUI,()=>{lobbyState='off';lobby=null;netUI()});netUI()}).catch(()=>{lobbyState='off';netUI()});
 }
 function netUI(){
   if($('net').hidden)return;
   const ok=lobbyState==='ok';$('create').disabled=$('joinb').disabled=!ok;
   if(!net){$('nmenu').hidden=false;$('nmenu').style.display='grid';$('nwait').style.display='none';
-    if(!ok)msg(lobbyState==='wait'?'Conectando…':'Aquí no hay conexión en línea. Abre el enlace del juego con tu sesión de Claude iniciada y con invitación a la página.');
+    if(!ok)msg(lobbyState==='wait'?'Conectando…':'El modo en línea no está disponible en este navegador.');
     else if(/^(Conectando|Aquí no)/.test($('netmsg').textContent))msg('');
     const o=$('opens');o.textContent='';
     if(ok)for(const p of lobby.peers()){const c=String(p.presence.open??'');if(p.sameTab||!/^\d{4}$/.test(c))continue;const b=document.createElement('button');b.textContent='Entrar a la partida '+c+' de '+TEAMS[I(p.presence.tm,0,3)].n+' · '+CATS[I(p.presence.ct,0,2)]+', '+SERIES[I(p.presence.sr,0,2)]+' series';b.onclick=()=>join(c);o.append(b)}
@@ -714,7 +717,7 @@ $('online').onclick=()=>{wake();$('net').hidden=false;msg('');netUI()};
 $('netx').onclick=()=>{leave();$('net').hidden=true};
 $('create').onclick=async()=>{
   const code=String(1000+(R()*9000|0));msg('Creando…');$('create').disabled=true;
-  try{const room=await lobby.join('tochito-'+code);
+  try{const room=await lobby.join(code,'h');
     net={role:'h',room,code,opp:null,away:false,in:{n:-1},last:null};me=0;lastSent='';
     $('nmenu').style.display='none';$('nwait').hidden=false;$('nwait').style.display='grid';$('code').textContent=code;msg('Partido '+CATS[O.cat].toLowerCase()+' a '+SERIES[O.series]+' series. Esperando a tu rival…');
     lobby.presence({open:code,tm:O.team,ct:O.cat,sr:O.series}).catch(()=>{});room.presence({role:'h'}).catch(()=>{});
@@ -722,15 +725,22 @@ $('create').onclick=async()=>{
   }catch{msg('No se pudo crear la partida. Intenta otra vez.')}
   $('create').disabled=false;
 };
+$('invite').onclick=async()=>{const url=location.origin+location.pathname+'#sala-'+net.code;
+  try{if(navigator.share)await navigator.share({title:'Tochito 5 contra 5',text:'Juega tochito contra mí. Código: '+net.code,url});else{await navigator.clipboard.writeText(url);msg('Enlace copiado. Mándaselo a tu amigo.')}}
+  catch(e){if(e?.name!=='AbortError')msg('Mándale este enlace: '+url)}};
+// quien abre un enlace de invitación ya trae el código escrito
+function invited(){const m=/^#sala-(\d{4})$/.exec(location.hash);if(!m||net)return;$('codein').value=m[1];$('net').hidden=false;netUI();msg('Te invitaron a la partida '+m[1]+'. Toca Entrar.');history.replaceState(null,'',location.pathname)}
+addEventListener('hashchange',invited);
 $('joinb').onclick=()=>{const c=$('codein').value.trim();/^\d{4}$/.test(c)?join(c):msg('El código son 4 números.')};
+let joining=false;
 async function join(code){
-  if(!lobby||net)return;msg('Entrando a la partida '+code+'…');
-  try{const room=await lobby.join('tochito-'+code);
+  if(!lobby||net||joining)return;joining=true;setTimeout(()=>joining=false,1500);msg('Entrando a la partida '+code+'…');
+  try{const room=await lobby.join(code,'g');
     net={role:'g',room,code,opp:null,away:false,key:'',uk:'',pn:-1,bn:-1,g:0};me=1;lastSent='';
     const mine_=net;room.presence({role:'g',tm:O.team}).catch(()=>{});
     room.onPeers(c=>net===mine_&&guestPeers(c.peers),()=>net===mine_&&lost());
     setTimeout(()=>{if(net===mine_&&!net.opp){leave();netUI();msg('No encontré esa partida. Revisa el código y que tu amigo siga esperando.')}},9000);
-  }catch{msg('No se pudo entrar. Intenta otra vez.')}
+  }catch{msg('No encontré esa partida o no se pudo conectar. Revisa el código y que tu amigo siga esperando.')}
 }
 function lost(){net.opp=null;net.dead=true}
 function leave(){
@@ -847,7 +857,7 @@ const ro=new ResizeObserver(size);
 function boot(d){
   menuUI();demo();ro.observe(cv);cam=camT;
   if(Array.isArray(d?.M?.st)){M=d.M;enter();paused=true;$('paused').hidden=false}
-  connect();requestAnimationFrame(frame);
+  connect();setTimeout(invited,300);requestAnimationFrame(frame);
 }
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>net||phase==='menu'||phase==='over'?{}:{M});
