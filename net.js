@@ -3,7 +3,7 @@
    Cada quien publica su estado completo y el otro usa siempre el más reciente. */
 window.TochitoNet=(()=>{
   // cambia el número cuando una versión deje de ser compatible con la anterior: así no se encuentran entre sí
-  const PREFIX='tochito-v17-',SLOTS=8,OPT=window.TOCHITO_PEER||{};
+  const PREFIX='tochito-v18-',SLOTS=8,OPT=window.TOCHITO_PEER||{};
   function room(peer,name,isHost,hostId){
     const conns=new Map(),others=new Map(),subs=[];let mine={},list=[],q=0,tm=null,dead=false,dialing=false,locked=false,first=null,busy=false;
     const me=()=>({peer:peer.id,sameTab:true,presence:mine});
