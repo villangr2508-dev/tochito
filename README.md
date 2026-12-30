@@ -8,7 +8,7 @@ Juego de flag fútbol para celular que se abre en el navegador, sin instalar nad
 - **Corre:** arrastra el dedo. Usa Giro para esquivar y Acelerar para un impulso corto.
 - **Corre con el QB:** arrastra hasta cruzar la línea. A 5 yardas de la mitad o de la anotación no se permite correr.
 - **Pitch:** con el balón en carrera, pásalo a un compañero que venga detrás. Si se cae, la jugada termina ahí.
-- **Cambia jugadores:** antes de la jugada, toca a quien tenga flechas junto a su nombre.
+- **Cambia jugadores:** antes de la jugada, toca a cualquiera de los tuyos en la cancha, en ataque o defensa, y elige a quien quieras de tu plantel.
 - **Defiende:** elige entre 10 coberturas, arrastra a tu jugador marcado y usa Bandera para jalar.
 - **Bloquea:** toca Bloquear justo cuando llegue el balón. Si te adelantas, puedes golpear al rival: 10 yardas y primera oportunidad.
 - **Intercepta:** la jugada sigue viva y puedes regresarla hasta anotar.
