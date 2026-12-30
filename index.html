@@ -177,7 +177,7 @@ button:disabled{opacity:.45}
 <div class="veil" id="over" hidden><div class="box"><h2 id="ot"></h2><div id="final"></div><div id="stats"></div><button class="go" id="again">Revancha</button><button id="tomenu">Cambiar equipo o rival</button></div></div>
 </main>
 <script src="peerjs.min.js"></script>
-<script src="net.js"></script>
+<script src="net.js?v=18"></script>
 
 <script>
 {
@@ -1199,7 +1199,7 @@ function guestTick(dt){ // suaviza entre mensajes
 function netTick(dt){
   if(!net||phase==='menu')return false;
   const gone=!net.opp,stale=guest()&&phase==='live'&&performance.now()-lastAt>4000,hold=phase!=='over'&&(gone||net.away||stale);
-  const lim=gone?20:45;const comp=M.ar>=0||M.tn;net.gt=comp&&hold&&!stale?net.gt+dt:0;if(net.gt>lim){forfeit();return true}
+  const lim=gone?20:45;const comp=M.ar>=0||M.tn;net.gt=comp&&hold&&(gone||net.away)?net.gt+dt:0;if(net.gt>lim){forfeit();return true}
   if(phase==='over'&&gone&&!TM&&!$('again').disabled){$('again').disabled=true;$('again').textContent='Tu rival salió'}
   $('wait').hidden=!hold||paused;
   if(hold){const cd=' Ganas en '+Math.max(0,Math.ceil(lim-net.gt))+' s si no regresa.',t=net.dead?'Se perdió la conexión en línea.':gone&&comp?'Tu rival se desconectó.'+cd:gone?'Tu rival se desconectó. Si vuelve a entrar con el código '+net.code+', el partido puede seguir mientras quien lo creó no cierre la página.':stale?'La conexión está lenta. Esperando a tu rival…':'Tu rival puso pausa o salió un momento.'+(comp?cd:'');if($('waitmsg').textContent!==t)$('waitmsg').textContent=t}

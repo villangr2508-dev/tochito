@@ -38,7 +38,8 @@ window.TochitoNet=(()=>{
       peers:()=>list,onPeers(f){subs.push(f);queueMicrotask(fire)},
       async leave(){dead=true;clearInterval(beat);removeEventListener('pagehide',bye);bye();setTimeout(()=>peer.destroy(),200)}};
   }
-  const open=id=>new Promise((ok,no)=>{if(!window.Peer)return no(Error('sin PeerJS'));const p=id?new Peer(id,OPT):new Peer(OPT),t=setTimeout(()=>{p.destroy();no(Error('tiempo'))},12000);p.once('open',()=>{clearTimeout(t);ok(p)});p.on('error',e=>{if(!p.open){clearTimeout(t);p.destroy();no(e)}})});
+  const open=id=>new Promise((ok,no)=>{if(!window.Peer)return no(Error('sin PeerJS'));let up=false; // ya conectado, un error del servicio no debe cerrar el partido: se reintenta solo
+    const p=id?new Peer(id,OPT):new Peer(OPT),t=setTimeout(()=>{p.destroy();no(Error('tiempo'))},12000);p.once('open',()=>{up=true;clearTimeout(t);ok(p)});p.on('error',e=>{if(!up){clearTimeout(t);p.destroy();no(e)}})});
   const lobby={peers:()=>[],onPeers(f){queueMicrotask(()=>f({peers:[]}))},async presence(){},
     async join(name,role){const id=PREFIX+name;if(role==='h')return room(await open(id),name,true);
       const p=await open(),r=room(p,name,false,id);try{await r.dial()}catch(e){r.leave();throw e}return r},
