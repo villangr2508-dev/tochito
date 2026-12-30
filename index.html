@@ -72,6 +72,9 @@ button:disabled{opacity:.45}
 #tip{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;top:72px;padding:6px 14px;border-radius:6px;background:#130f1ad9;color:#fff;font-weight:500;font-size:15px;z-index:2;pointer-events:none}#tip:empty{display:none}
 #act,#boost,#pit{position:absolute;right:14px;bottom:26px;width:88px;height:88px;border-radius:50%;z-index:2;background:#130f1acc;border:4px solid var(--sun);color:#fff;font:700 21px/1 var(--d);touch-action:none}
 #boost{right:auto;left:14px}
+#jr{position:fixed;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;border:2px solid #fff8;background:#130f1a55;z-index:4;pointer-events:none}#jr i{position:absolute;left:26px;top:26px;width:36px;height:36px;border-radius:50%;background:#fffc}
+@media (pointer:coarse) and (min-width:700px){#app{max-width:max(500px,min(100vw,68vh))}#act,#boost,#pit{position:fixed;width:104px;height:104px;bottom:44px;font-size:23px}#act,#pit{right:22px}#boost{left:22px}#pit{bottom:172px!important;width:92px!important;height:92px!important}#mgs{position:fixed;left:26px;right:26px;bottom:44px}#mgs button{width:120px;height:120px}}
+body:has(#paused:not([hidden]),#over:not([hidden]),#rep:not([hidden])) :is(#act,#boost,#pit),body:has(#mgv:not([hidden])) #mgs{visibility:hidden}
 #pit{bottom:150px;width:76px;height:76px}
 #act.wait,#boost.wait,#pit.wait{opacity:.45}
 #banner{position:absolute;left:-10px;right:-10px;bottom:15%;z-index:4;background:var(--sun);color:var(--ink);padding:12px 26px 13px;text-align:left;font:italic 800 clamp(42px,13vw,60px)/.92 var(--d);pointer-events:none;transform:rotate(-3deg);animation:in .24s cubic-bezier(.2,.9,.3,1)}
@@ -183,7 +186,7 @@ button:disabled{opacity:.45}
 </style>
 <div class="veil" id="pick" hidden><div class="box"><h2 id="pkt" style="font-size:32px"></h2><p id="pkn" style="font-size:14px;color:var(--soft)"></p><div id="pkl"></div><div class="two"><button id="pkr">Volver a titulares</button><button id="pkx">Cerrar</button></div></div></div>
 <div class="veil" id="wait" hidden><div class="box"><h2>Partido detenido</h2><p id="waitmsg"></p><button id="waitx">Salir al menú</button></div></div>
-<div class="veil" id="paused" hidden><div class="box"><h2>Pausa</h2><button class="go" id="resume">Seguir</button><button id="help2">Cómo se juega</button><button id="quit">Salir al menú</button></div></div>
+<div class="veil" id="paused" hidden><div class="box"><h2>Pausa</h2><button class="go" id="resume">Seguir</button><button id="help2">Cómo se juega</button><button id="quit">Salir al menú</button><small id="ver" style="font-size:13px;color:var(--soft);text-align:center"></small></div></div>
 <div class="veil" id="over" hidden><div class="box"><h2 id="ot"></h2><div id="final"></div><div id="stats"></div><button class="go" id="again">Revancha</button><button id="tomenu">Cambiar equipo o rival</button></div></div>
 <style>
 #car,#mg{position:absolute;inset:0;z-index:5}
@@ -246,6 +249,7 @@ button:disabled{opacity:.45}
 </main>
 <script src="peerjs.min.js"></script>
 <script src="net.js?v=21"></script>
+<div id="jr" hidden><i></i></div>
 
 <script>
 {
@@ -921,30 +925,45 @@ $('quit').onclick=$('tomenu').onclick=$('waitx').onclick=quit;$('again').onclick
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(phase==='live'||(net&&phase!=='menu'&&phase!=='over'))){paused=true;$('paused').hidden=false;send()}});
 
 /* ---------- Controles ---------- */
+const VER='30 dic · 2';$('ver').textContent='Versión '+VER;
 const joy={id:null,x:0,y:0,ox:0,oy:0,px:0,py:0,bx:0,by:0},keys={};
 const at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 cv.addEventListener('pointerdown',e=>{e.preventDefault();wake();if(rep?.on&&!net){timer=0;return}
   if(MG)return;
   if(phase==='pre'&&!paused&&human()&&M.conv!==-1&&!mine.rdy){const[x,y]=at(e);let b=48,o=null;for(const p of P)if(p.t===me&&p.sw){const s=pr(p.x,p.y,3),d=H(s.x-x,s.y-y);if(d<b){b=d;o=p}}if(o)openPick(o);return}
-  if(phase!=='live'||paused)return;const[x,y]=at(e);
+  if(!canJoy()||byTouch(e))return;if(!pressField(...at(e)))joyOn(e.pointerId,e.clientX,e.clientY)});
+// toque en la cancha: pase o cambio de defensa; devuelve si ya se usó
+function pressField(x,y){
   const pick=(L,m)=>{let b=m,o=null;for(const p of L){const s=pr(p.x,p.y,1.6),d=H(s.x-x,s.y-y);if(d<b){b=d;o=p}}return o};
-  if(uOff()&&sub==='pass'&&!play.run){const r=pick(P.filter(p=>p.role==='wr'),52);if(r)return doPass(r)}
+  if(uOff()&&sub==='pass'&&!play.run){const r=pick(P.filter(p=>p.role==='wr'),52);if(r){doPass(r);return true}}
   if(iDef()&&car?.t!==me){const r=pick(P.filter(p=>p.t===me&&p!==ctl),30);if(r){if(guest()){mine.ck++;mine.ci=P.indexOf(r)}else ctl=r}}
-  joyOn(e,x,y);
-});
-/* El dedo se sigue desde la ventana, no solo desde la cancha: Safari y Chrome pueden mandar el final del toque a otro lado o no mandarlo.
-   El círculo se dibuja fijo (bx,by), siempre completo dentro de la pantalla, aunque el dedo empiece en la orilla. */
-function joyOff(){Object.assign(joy,{id:null,x:0,y:0})}
-function joyOn(e,x,y,up=0){if(joy.id!==null&&!e.isPrimary)return; // un toque "primario" es el único dedo en la pantalla: el anterior ya no existe
-  Object.assign(joy,{id:e.pointerId,ox:x,oy:y,px:x,py:y,x:0,y:0,bx:cl(x,72,W-72),by:cl(y-up,150,HH-72)});try{cv.setPointerCapture(e.pointerId)}catch{}}
-addEventListener('pointermove',e=>{if(e.pointerId!==joy.id)return;if(e.pointerType==='mouse'&&!e.buttons)return joyOff();const[x,y]=at(e);let dx=x-joy.ox,dy=y-joy.oy,d=H(dx,dy);if(d>46){joy.ox+=dx*(1-46/d);joy.oy+=dy*(1-46/d);dx*=46/d;dy*=46/d}joy.px=x;joy.py=y;joy.x=dx/46;joy.y=-dy/46},true);
+  return false}
+/* Con dedo se usan los eventos de toque, no los de puntero: cada uno trae la lista de dedos que siguen en la pantalla,
+   así que si el navegador (Safari, o Chrome en iPhone y iPad) no avisa que se soltó, el siguiente toque lo corrige.
+   Con mouse se usan los de puntero. El círculo es un elemento aparte: puede salir en los lados de una tableta. */
+const JR=$('jr'),byTouch=e=>e.pointerType==='touch'||(e.pointerType==='pen'&&'ontouchstart'in window);
+function joyOff(){Object.assign(joy,{id:null,x:0,y:0});JR.hidden=true}
+function joyDraw(){JR.firstChild.style.transform='translate('+joy.x*46+'px,'+-joy.y*46+'px)'}
+function joyOn(id,x,y,up=0){Object.assign(joy,{id,ox:x,oy:y,px:x,py:y,x:0,y:0,bx:cl(x,70,innerWidth-70),by:cl(y-up,150,innerHeight-70)});JR.style.left=joy.bx+'px';JR.style.top=joy.by+'px';JR.hidden=false;joyDraw()}
+function joyMove(x,y){let dx=x-joy.ox,dy=y-joy.oy,d=H(dx,dy);if(d>46){joy.ox+=dx*(1-46/d);joy.oy+=dy*(1-46/d);dx*=46/d;dy*=46/d}joy.px=x;joy.py=y;joy.x=dx/46;joy.y=-dy/46;joyDraw()}
+const canJoy=()=>phase==='live'&&!paused&&!MG&&!(rep?.on&&!net);
+// dedo
+const tf=new Set;let mgT=null; // mgT: dedo que controla el minijuego
+function heal(e){const on=new Set([...e.touches].map(t=>'t'+t.identifier));if(joy.id!==null&&!on.has(joy.id))joyOff();if(mgT!==null&&!on.has(mgT)){const t=[...e.changedTouches].find(t=>'t'+t.identifier===mgT);mgT=null;if(MG?.run)MG.d.up(MG,...(t?at(t):[0,0]))}}
+addEventListener('touchstart',e=>{heal(e);const el=e.target,free=el===cv||el===document.body||el===document.documentElement||el.id==='app',bo=el.closest?.('#boost');if(!free&&!bo)return;
+  if(MG?.run&&free){if(e.cancelable)e.preventDefault();const t=e.changedTouches[0];if(mgT===null){mgT='t'+t.identifier;MG.d.down(MG,...at(t))}return}
+  if(!canJoy())return;if(e.cancelable)e.preventDefault();for(const t of e.changedTouches){if(free&&el===cv&&pressField(...at(t)))continue;if(joy.id===null)joyOn('t'+t.identifier,t.clientX,t.clientY,bo?104:0)}},{passive:false,capture:true});
+addEventListener('touchmove',e=>{heal(e);for(const t of e.changedTouches){const k='t'+t.identifier;if(k===joy.id){if(e.cancelable)e.preventDefault();joyMove(t.clientX,t.clientY)}else if(k===mgT){if(e.cancelable)e.preventDefault();if(MG?.run)MG.d.move(MG,...at(t))}}},{passive:false,capture:true});
+for(const n of['touchend','touchcancel'])addEventListener(n,heal,true);
+// mouse
+addEventListener('pointerdown',e=>{if(byTouch(e)||e.button>0)return;const el=e.target;if((el===document.body||el===document.documentElement||el.id==='app')&&canJoy())joyOn(e.pointerId,e.clientX,e.clientY)});
+addEventListener('pointermove',e=>{if(e.pointerId!==joy.id)return;if(e.pointerType==='mouse'&&!e.buttons)return joyOff();joyMove(e.clientX,e.clientY)},true);
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId===joy.id)joyOff()},true);
-for(const n of['touchend','touchcancel'])addEventListener(n,e=>{if(!e.touches.length)joyOff()},true);
 for(const n of['blur','pagehide'])addEventListener(n,joyOff);document.addEventListener('visibilitychange',()=>{if(document.hidden)joyOff()});
 // evita que un toque en la cancha o los botones dispare gestos del navegador (regresar, recargar, menú de mantener presionado)
-for(const el of[cv,$('boost'),$('act'),$('pit'),$('mgs')])el.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+for(const el of[$('boost'),$('act'),$('pit'),$('mgs')])el.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 $('app').addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
-$('boost').addEventListener('pointerdown',e=>{e.preventDefault();doBoost();joyOn(e,...at(e),104)});
+$('boost').addEventListener('pointerdown',e=>{e.preventDefault();doBoost();if(!byTouch(e)&&canJoy())joyOn(e.pointerId,e.clientX,e.clientY,104)});
 $('pit').addEventListener('pointerdown',e=>{e.preventDefault();doPitch()});
 $('act').addEventListener('pointerdown',e=>{e.preventDefault();doAct()});
 addEventListener('keydown',e=>{if(e.target.closest?.('input'))return;if(e.key.startsWith('Arrow'))e.preventDefault();keys[e.key]=1;if(phase!=='live')return;if(e.key===' '){e.preventDefault();doAct()}if(e.key==='Shift'&&!e.repeat)doBoost();if(e.key==='p'&&!e.repeat)doPitch();if(uOff()&&'1234'.includes(e.key))doPass(P[+e.key])});
@@ -1166,7 +1185,6 @@ function draw(t){
   g.restore();
   if(keep){toss=keep.toss;sub=keep.sub;car=keep.car;airR=keep.airR;ball=keep.ball;cam=keep.cam;P.forEach((p,i)=>Object.assign(p,keep.p[i]))}
   if(vk!==W+','+HH){vk=W+','+HH;vig=g.createRadialGradient(W/2,HH*.5,HH*.28,W/2,HH*.5,HH*.72);vig.addColorStop(0,'#0a061400');vig.addColorStop(1,'#0a0614b8')}g.fillStyle=vig;g.fillRect(0,0,W,HH);
-  if(joy.id!==null&&phase==='live'){g.strokeStyle='#fff8';g.lineWidth=2;g.beginPath();g.arc(joy.bx,joy.by,46,0,7);g.stroke();g.fillStyle='#fffc';g.beginPath();g.arc(joy.bx+joy.x*46,joy.by-joy.y*46,18,0,7);g.fill()}
   for(const c of confetti){g.save();g.translate(c.x,c.y);g.rotate(c.a);g.fillStyle=c.c;g.fillRect(-c.s/2,-c.s/4,c.s,c.s/2);g.restore()}
 }
 
@@ -1506,7 +1524,7 @@ function mgEnd(){ // premia una sola vez por sesión
 function mgFrame(dt,t){const m=MG,d=m.d;if(m.run){m.t+=dt;d.tick(m,dt);if(m.done||(d.tm&&m.t>=d.tm))mgEnd();if(m.sy>0&&(m.sy-=dt)<=0)$('mgt').style.opacity=0;$('mgp').textContent=m.k==='sprint'&&!m.over?'—':Math.max(0,m.p);
     const inf=d.info?.(m);$('mgk').textContent=d.cnt?'Intento':m.k==='esquiva'?'Banderas':m.k==='sprint'?'Faltan':'Tiempo';$('mgc').textContent=inf??Math.max(0,Math.ceil(d.tm-m.t));if(d.wait)for(const b of $('mgs').children)b.classList.toggle('wait',!!d.wait(m))}
   if(!MG)return;const f0=fdt,s0=sub,b0=bn;fdt=0;sub='';g.save();try{d.draw(m,t)}finally{g.restore();fdt=f0;sub=s0;bn=b0}}
-{let id=null;const lift=e=>{id=null;if(MG?.run)MG.d.up(MG,...(e?at(e):[0,0]))};cv.addEventListener('pointerdown',e=>{if(!MG?.run||(id!==null&&!e.isPrimary))return;id=e.pointerId;try{cv.setPointerCapture(id)}catch{}MG.d.down(MG,...at(e))});addEventListener('pointermove',e=>{if(MG?.run&&e.pointerId===id)MG.d.move(MG,...at(e))},true);for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId===id)lift(e)},true);addEventListener('blur',()=>{if(id!==null)lift()})}
+{let id=null;const lift=e=>{id=null;if(MG?.run)MG.d.up(MG,...(e?at(e):[0,0]))};cv.addEventListener('pointerdown',e=>{if(!MG?.run||byTouch(e))return;id=e.pointerId;try{cv.setPointerCapture(id)}catch{}MG.d.down(MG,...at(e))});addEventListener('pointermove',e=>{if(MG?.run&&e.pointerId===id)MG.d.move(MG,...at(e))},true);for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId===id)lift(e)},true);addEventListener('blur',()=>{if(id!==null)lift()})}
 $('mgs').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||!MG?.run)return;e.preventDefault();MG.d.press(MG,+b.dataset.b)});
 addEventListener('keydown',e=>{if(!MG?.run||e.repeat)return;if(MG.k==='sprint'&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))MG.d.press(MG,e.key==='ArrowLeft'?0:1);if(MG.k==='esquiva'&&e.key===' '){e.preventDefault();MG.d.press(MG,0)}});
 /* ==================== MODO CARRERA ====================
@@ -1953,7 +1971,6 @@ Object.assign(EX,{dia:['Gana el Guante de Diamante',c=>c.aw.some(x=>x.k==='gd')]
 /* ---------- Ciclo ---------- */
 let last=0;
 function camera(dt){
-  if(joy.id!==null&&(phase!=='live'||paused))joyOff();
   preUI();
   const k=1-Math.exp(-dt*(phase==='live'?4:6));cam+=(camT-cam)*k;pad+=(padT-pad)*k;
   $('act').classList.toggle('wait',cdA[me]>0);$('boost').classList.toggle('wait',cdB[me]>0);if(iRun())$('pit').classList.toggle('wait',!!toss||!mateFor(car));
@@ -1970,7 +1987,8 @@ function tick(dt){
   camera(dt);if(net)send();
 }
 let wd=0; // tiempo real del cuadro: el reloj de elección dura 5 s aunque el teléfono vaya lento
-function frame(n){adapt(n-last);const dt=Math.min(.05,(n-last)/1000||0);wd=Math.min(.4,(n-last)/1000||0);last=n;if(MG){wd=0;mgFrame(dt,n/1000);requestAnimationFrame(frame);return}if(carOn){wd=0;carFrame(dt);requestAnimationFrame(frame);return}tick(dt);wd=0;fdt=paused?0:dt;fx(fdt);draw(n/1000);requestAnimationFrame(frame)}
+function frame(n){
+  if(joy.id!==null&&!canJoy())joyOff();adapt(n-last);const dt=Math.min(.05,(n-last)/1000||0);wd=Math.min(.4,(n-last)/1000||0);last=n;if(MG){wd=0;mgFrame(dt,n/1000);requestAnimationFrame(frame);return}if(carOn){wd=0;carFrame(dt);requestAnimationFrame(frame);return}tick(dt);wd=0;fdt=paused?0:dt;fx(fdt);draw(n/1000);requestAnimationFrame(frame)}
 // si el teléfono va lento, baja la resolución de dibujo
 let dpr=Math.min(2,devicePixelRatio||1),slowN=0,okN=0;
 function adapt(ms){if(document.hidden||ms>200)return;okN++;if(ms>25)slowN++;if(okN>=90){if(slowN>45&&dpr>1){dpr=Math.max(1,dpr-.4);size()}okN=slowN=0}}
@@ -1987,7 +2005,7 @@ function boot(d){
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>net||phase==='menu'||phase==='over'||M?.car?(D_?{mk:D_}:{}):{M});
 hot?.ready?hot.ready(boot):boot(hot?.data);
-window.tochito={joy,AW,CAR_,MET,chkMs,award,NC,ENT,natOK,mkComp,CLUBS,ALL,SHOP,owns,buy,value,nextFx,advance,closeSeason,startSeason,newSeason,table,makeOffers,saveC,cleanC,go,DRILL,CFG,carPlay,openCar,mgOpen,mgFrame,mgClose,five,get C(){return C},set C(v){C=v},get MG(){return MG},get s(){return{TEAMS,TC,TM,toss,car,phase,sub,M,P,ball,W,HH,F,rep,net,me,ctl,play,preN,subs,dsub,mine,size:net?.role==='h'&&phase!=='menu'?JSON.stringify(state()).length:0}},set auto(v){auto=v},start,tick,pr,O,draw,adv(d){tick(d);fdt=d;fx(d);draw(performance.now()/1000)}};
+window.tochito={joy,VER,AW,CAR_,MET,chkMs,award,NC,ENT,natOK,mkComp,CLUBS,ALL,SHOP,owns,buy,value,nextFx,advance,closeSeason,startSeason,newSeason,table,makeOffers,saveC,cleanC,go,DRILL,CFG,carPlay,openCar,mgOpen,mgFrame,mgClose,five,get C(){return C},set C(v){C=v},get MG(){return MG},get s(){return{TEAMS,TC,TM,toss,car,phase,sub,M,P,ball,W,HH,F,rep,net,me,ctl,play,preN,subs,dsub,mine,size:net?.role==='h'&&phase!=='menu'?JSON.stringify(state()).length:0}},set auto(v){auto=v},start,tick,pr,O,draw,adv(d){tick(d);fdt=d;fx(d);draw(performance.now()/1000)}};
 }
 </script>
 </body>
