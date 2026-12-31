@@ -29,7 +29,7 @@ button:disabled{opacity:.45}
 
 <style>
 #menu h1{position:absolute;top:18px;left:18px;margin:0;font-size:clamp(56px,18vw,88px);font-style:italic;line-height:.84;color:#fff;text-shadow:0 3px 18px #0009;pointer-events:none}
-#menu h1 small{display:block;width:max-content;margin-top:12px;padding:5px 12px;background:var(--sun);color:var(--ink);font:700 20px/1.1 var(--d);text-shadow:none;border-radius:5px}
+#menu h1 small{display:block;width:max-content;margin-top:12px;padding:5px 12px;background:var(--sun);color:var(--ink);font:700 20px/1.1 var(--d);text-shadow:none;border-radius:5px}@media(max-height:700px){#menu h1{top:12px;font-size:44px}#menu h1 small{margin-top:7px;padding:3px 9px;font-size:17px}}
 #menu .sheet{display:grid;gap:10px}
 @media(max-height:700px){#menu .sheet{gap:7px}}
 #hero{position:absolute;right:14px;top:112px;width:min(30vw,130px);filter:drop-shadow(0 6px 14px #000a);pointer-events:none}#hero svg{display:block;width:100%;height:auto}
@@ -54,7 +54,7 @@ button:disabled{opacity:.45}
     <div class="seg" id="diff" role="group" aria-label="Rival"><span>Rival</span></div>
     <div class="seg one"><span>Partido</span><button id="opts"></button></div>
     <button class="go" id="play">Jugar</button>
-    <button id="full" style="border:2px solid var(--sun);color:var(--sun)">Qué trae la versión completa</button>
+    <button id="full" style="border:2px solid var(--sun);color:var(--sun)">Qué trae la versión Elite</button>
     <button id="carb" hidden></button><button id="online" hidden></button><button id="tor" hidden></button>
     <div class="row"><button id="mk" hidden>Crear equipo</button><button id="plyb" hidden>Jugadores</button><button id="pbk" hidden>Playbook</button><button id="how">Cómo se juega</button><button id="snd" aria-pressed="true">Sonido: sí</button></div>
   </div>
@@ -121,7 +121,7 @@ body:has(#paused:not([hidden]),#over:not([hidden]),#rep:not([hidden])) :is(#act,
 #opens{display:grid;gap:8px}#opens button{text-align:left;padding:0 14px}
 #netmsg:empty,#opens:empty{display:none}
 </style>
-<div class="veil" id="fullv" style="z-index:9" hidden><div class="box"><h2>Versión completa</h2>
+<div class="veil" id="fullv" style="z-index:9" hidden><div class="box"><h2>Versión Elite</h2>
 <ul>
 <li><b>Modo carrera:</b> crea a tu jugador y llévalo de la liga amateur al Mundial.</li>
 <li><b>Entrenamientos</b> en primera persona para mejorar sus atributos.</li>
@@ -131,7 +131,7 @@ body:has(#paused:not([hidden]),#over:not([hidden]),#rep:not([hidden])) :is(#act,
 <li><b>12 equipos</b> y un creador para hacer el tuyo.</li>
 <li><b>Tienda, misiones y trofeos</b> que se ganan jugando.</li>
 </ul>
-<p>Encuéntrala en la misma página donde estás jugando esta demo.</p>
+<p>Muy pronto a la venta.</p>
 <button class="go" id="fullx">Seguir jugando</button></div></div>
 <div class="veil" id="help" hidden><div class="box"><h2>Cómo se juega</h2>
 <ul>
@@ -222,7 +222,7 @@ body:has(#paused:not([hidden]),#over:not([hidden]),#rep:not([hidden])) :is(#act,
 <div class="veil" id="slo" hidden><div class="box"><h2>Tus cinco jugadas</h2><div id="sls"></div><p id="slm"></p><button class="go" id="slok">Al partido</button><div id="sll"></div><button id="slx">Volver</button></div></div>
 <div class="veil" id="wait" hidden><div class="box"><h2>Partido detenido</h2><p id="waitmsg"></p><button id="waitx">Salir al menú</button></div></div>
 <div class="veil" id="paused" hidden><div class="box"><h2>Pausa</h2><button class="go" id="resume">Seguir</button><button id="help2">Cómo se juega</button><button id="quit">Salir al menú</button><small id="ver" style="font-size:13px;color:var(--soft);text-align:center"></small></div></div>
-<div class="veil" id="over" hidden><div class="box"><h2 id="ot"></h2><div id="final"></div><div id="stats"></div><button class="go" id="again">Revancha</button><button id="tomenu">Cambiar equipo o rival</button><button id="full2" style="border:2px solid var(--sun);color:var(--sun)">Qué trae la versión completa</button></div></div>
+<div class="veil" id="over" hidden><div class="box"><h2 id="ot"></h2><div id="final"></div><div id="stats"></div><button class="go" id="again">Revancha</button><button id="tomenu">Cambiar equipo o rival</button><button id="full2" style="border:2px solid var(--sun);color:var(--sun)">Qué trae la versión Elite</button></div></div>
 <style>
 #car,#mg{position:absolute;inset:0;z-index:5}
 #car{background:var(--ink);display:grid;grid-template-rows:auto 1fr;z-index:6}
