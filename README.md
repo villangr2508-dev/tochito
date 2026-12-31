@@ -16,7 +16,8 @@ En **Partido** eliges series, tiempo o jugadas, los tiempos fuera y los segundos
 
 ## Archivos
 
-- `index.html`: el juego.
+- `index.html`: la demo.
+- `elite/index.html`: Tocho Azteca Elite, la versión completa.
 - `licencia-fuentes.txt`: licencia de las fuentes Barlow y Barlow Condensed (SIL Open Font License).
 
 Todos los derechos reservados.
