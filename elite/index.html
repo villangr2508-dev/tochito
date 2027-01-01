@@ -133,7 +133,7 @@ body:has(#paused:not([hidden]),#over:not([hidden]),#rep:not([hidden])) :is(#act,
 <li><b>Torneo:</b> eliminación directa de 4 u 8 equipos, contra la computadora. No hay empates: se juegan series extra.</li>
 <li><b>Modo carrera:</b> crea a tu jugador, juega partidos con su equipo y entrénalo con minijuegos en primera persona. Sus atributos mejorados solo cuentan en la carrera.</li>
 <li><b>Atrapa:</b> con el balón en el aire, toca Atrapar cuando el anillo se ponga amarillo. Cuentan el momento, las manos del receptor y qué tan cubierto está.</li>
-<li><b>Segundo QB:</b> en la jugada Doble QB, toca al compañero de atrás o el botón 2.º QB para mandarle el balón. Él puede lanzar o correr, y tu QB sale a recibir. Los 7 segundos siguen corriendo.</li>
+<li><b>Segundo QB:</b> en la jugada Doble QB, toca al compañero de atrás o el botón 2.º QB para mandarle el balón. Se queda atrás para lanzar, y tu QB sale a recibir. Si quieres que corra, mantén el dedo hacia arriba. Los 7 segundos siguen corriendo.</li>
 <li><b>Alinea:</b> antes de la jugada toca Alinear y arrastra a los tuyos, en ataque o en defensa.</li>
 <li><b>Energía:</b> la barra bajo cada jugador baja al correr, girar y usar habilidades. Cansado rinde menos: cámbialo o pide tiempo fuera. En la banca se recupera más rápido.</li>
 <li><b>Habilidades:</b> los botones de la izquierda cambian según el jugador que controlas. Cuestan energía y tardan en recargar. Si abusas, puede marearse, tropezar o perder precisión.</li>
@@ -588,11 +588,14 @@ function motion(dt){const p=P[play.mo[0]+1],d=p.mx-p.x,s=Math.sign(d)*Math.min(M
 const LAT=.42,latOK=m=>{const q=P[0];return phase==='live'&&sub==='pass'&&!play.run&&!toss&&!!m&&m!==q&&m.role==='wr'&&!(m.stun>0)&&q.y<=los&&m.y<=q.y+.7&&H(m.x-q.x,m.y-q.y)<13};
 const latMate=()=>P.filter(latOK).sort((a,b)=>!!b.hold-!!a.hold||H(a.x-P[0].x,a.y-P[0].y)-H(b.x-P[0].x,b.y-P[0].y))[0]||null;
 function lateral(m){const q=P[0],k=P.indexOf(m),s=q.x>=m.x?1:-1;toss={x:q.x,y:q.y,t:LAT};ball.h=null;q.throwT=.42;
-  q.role='wr';q.i=m.i;q.wp=[[cl(q.x+s*4,1.5,23.5),los+4],[cl(q.x+s*6,1.5,23.5),los+14]];q.w=0;q.idle=0;m.role='qb';m.hold=0;m.scr=0;P[0]=m;P[k]=q;
+  q.role='wr';q.i=m.i;q.wp=[[cl(q.x+s*4,1.5,23.5),los+4],[cl(q.x+s*6,1.5,23.5),los+14]];q.w=0;q.idle=0;m.role='qb';m.hold=0;m.scr=0;P[0]=m;P[k]=q;m.lq=1;m.push=0;m.vx=m.vy=0;if(isH(m.t))joyOff(); // se planta: el arrastre anterior ya no lo mueve
+ 
   for(const d of P)if(d.man===m)d.man=q;rec=[];tone(380,.12,'sine',.14,620);ui()}
 // termina el envío hacia atrás; true si se cayó y acabó la jugada
 function latStep(dt){const m=P[0];toss.t-=dt;const u=cl(1-toss.t/LAT,0,1);ball.x=toss.x+(m.x-toss.x)*u;ball.y=toss.y+(m.y-toss.y)*u;ball.z=1.5+4*u*(1-u);if(toss.t>0)return false;toss=null;ball.h=m;
   if(R()<.04+(near(m,o=>!o.off).d<1.9?.25:0)-.04*aT(m,'rec')){end('loose',Math.max(10.6,m.y));return true}thump();ui();return false}
+// el segundo QB solo cruza la línea a propósito: llegando a ella y manteniendo el dedo hacia arriba
+const LQ=.5,lqHold=(p,s,dt)=>{if(!p.lq)return false;p.push=s[1]>.7&&p.y>los-2?p.push+dt:0;return p.push<LQ};
 
 /* ---------- Simulación ---------- */
 const aT=(p,k)=>p?.at?(p.at[k]??0)-BAL.torpe*tired(p):0,aP=(p,k)=>p?.at?(p.at[k]??p.at.lan)-BAL.torpe*tired(p):0,RB=()=>play.ri??2; // -1 a 1; 0 = jugador normal
@@ -710,7 +713,8 @@ function bump(dt){
     a.x-=dx/n*o*wa*1.2;a.y-=dy/n*o*wa*.7;b.x+=dx/n*o*(1-wa)*1.2;b.y+=dy/n*o*(1-wa)*.7;
     for(const p of[a,b])if(p!==hold){p.x=cl(p.x,.3,24.7);p.y=cl(p.y,.3,69.7)}}
 }
-function step(dt){
+let LH=false;
+function step(dt){LH=false;
   clock+=dt;cdA=cdA.map(v=>Math.max(0,v-dt));cdB=cdB.map(v=>Math.max(0,v-dt));wearDt(dt);
   const q=P[0],s=hO()?stickOf(M.poss):null,sd=hD()?stickOf(1-M.poss):null,D=P.filter(p=>!p.off);
   for(const p of P){p.a+=H(p.vx,p.vy)*dt*1.5;p.cd-=dt;p.juke-=dt;p.dash-=dt;p.boost-=dt;p.blk-=dt;if(p.throwT)p.throwT-=dt}
@@ -724,7 +728,7 @@ function step(dt){
       else runCPU(p,1,sp,dt);
     }else if(p.role==='qb'){
       if(sub==='pass'){
-        if(hO()&&s)mv(p,cl(p.x+s[0]*3,1,24),cl(p.y+s[1]*3,Math.max(1,los-9),noRun()?los-1:los+3),s[1]>.5&&!noRun()?5.6:4.6,dt);
+        if(hO()&&s)mv(p,cl(p.x+s[0]*3,1,24),cl(p.y+s[1]*3,Math.max(1,los-9),noRun()||(LH=lqHold(p,s,dt))?los-1:los+3),s[1]>.5&&!noRun()&&!LH?5.6:4.6,dt);
         else if(hO())mv(p,p.x,p.y,0,dt);
         else if(p.scr)mv(p,p.x,los+4,5.6,dt);
         else{const n=near(p,o=>!o.off);if(!play.run&&!noRun()&&clock>1.3&&n.d<2.8&&R()<dt*.45)p.scr=1;mv(p,cl(p.x+(n.d<6?Math.sign(p.x-n.q.x)*3:0),3,22),Math.max(1.5,los-5.5),play.run?0:n.d<6?3.4:1.5,dt)}
@@ -936,6 +940,7 @@ function ui(){
   let t='';if(live){if(run)t=ret?'¡Intercepción! Corre a anotar':'Arrastra para correr';else if(ret)t='¡Intercepción! Jala la bandera';
     else if(uOff())t=sub==='pass'&&!play.run?(M.cat===1?'Toca a una receptora':'Toca a un receptor')+(noRun()?' para lanzar':' o cruza la línea para correr'):sub==='air'?'Toca Atrapar cuando el anillo se ponga amarillo':'';
     if(uOff()&&sub==='pass'&&latMate())t='Toca a un receptor, o a tu segundo QB para mandarle el balón';
+    if(uOff()&&sub==='pass'&&P[0].lq&&!noRun())t='Toca a un receptor. Para correr, mantén el dedo hacia arriba';
     if(!run&&!ret&&!uOff())t=sub==='run'?'¡Jala la bandera!':sub==='air'?'Bloquea justo cuando llegue el balón':'Arrastra a tu defensa'}
   if(phase==='pre'&&M.conv===-1&&M.poss!==me)t='Tu rival elige el punto extra';
   $('tip').textContent=t;
@@ -1091,7 +1096,7 @@ $('quit').onclick=$('tomenu').onclick=$('waitx').onclick=quit;$('again').onclick
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(phase==='live'||(net&&phase!=='menu'&&phase!=='over'))){paused=true;$('paused').hidden=false;send()}});
 
 /* ---------- Controles ---------- */
-const VER='31 dic · 3';$('ver').textContent='Versión '+VER;
+const VER='31 dic · 4';$('ver').textContent='Versión '+VER;
 const joy={id:null,x:0,y:0,ox:0,oy:0,px:0,py:0,bx:0,by:0},keys={};
 const at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 cv.addEventListener('pointerdown',e=>{e.preventDefault();wake();if(rep?.on&&!net){timer=0;return}
